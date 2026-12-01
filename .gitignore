@@ -33,3 +33,17 @@ reference/cfa/pages/
 # Account positions book, snapshots, report emails (account numbers + P/L)
 portfolio/
 ibkr_account_summary.json
+
+# ---- Local-only: personal study notes, journals and account tools (never on GitHub) ----
+CLAUDE.md
+CFA_*.md
+LEARNING_LOG.md
+PHILOSOPHY.md
+investment/
+trade/*
+!trade/backtests/
+ib_listener.py
+ib_report.py
+ib_alerts.json
+ib_listener.plist
+nav_chart.py
