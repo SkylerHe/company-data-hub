@@ -27,6 +27,11 @@ import sys
 
 import store
 
+
+def latest(s: dict):
+    """Most recent value of a period-keyed EDGAR series ('FY####')."""
+    return s[sorted(s)[-1]] if s else None
+
 EDGAR = "SEC/EDGAR"
 
 

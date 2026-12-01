@@ -4,13 +4,14 @@
 Reads two series from finance.db, rebases BOTH to 100 at their first common date
 (so you compare *performance*, not dollar levels), and writes a self-contained SVG.
 
-Series source by instrument type:
-  * account pseudo-instrument (PORTFOLIO) -> the `netliquidation` metric time-series
-  * anything else (SPY, QQQ, a stock)     -> the `prices.close` series
+Series source:
+  * ACCOUNT (default)                 -> daily close NLV that ib_listener.py stores in
+                                         ib_account_snapshots (account = IB_BOOK_ACCOUNT)
+  * anything else (SPY, QQQ, a stock) -> the `prices.close` series
 
 Usage:
-  python nav_chart.py                                  # PORTFOLIO vs SPY
-  python nav_chart.py --account PORTFOLIO --benchmark QQQ
+  python nav_chart.py                                  # account NAV vs SPY
+  python nav_chart.py --benchmark QQQ
   python nav_chart.py --account QQQ --benchmark SPY     # demo with two real series
   python nav_chart.py --out ~/Desktop/nav.svg
 """
@@ -23,6 +24,7 @@ REPO = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, REPO)
 os.chdir(REPO)                       # store.DB_PATH is CWD-relative
 import store  # noqa: E402
+from common import load_env  # noqa: E402
 
 W, H = 900, 460                      # SVG canvas
 PAD_L, PAD_R, PAD_T, PAD_B = 60, 130, 40, 46
@@ -30,21 +32,20 @@ PLOT_W, PLOT_H = W - PAD_L - PAD_R, H - PAD_T - PAD_B
 
 
 def load_series(db, instrument):
-    """Return [(date_str, value), ...] ascending, for an account or a priced instrument."""
-    row = db.execute(
-        "SELECT id, asset_class FROM instruments WHERE ticker=? OR name=?",
-        (instrument, instrument)).fetchone()
+    """Return [(date_str, value), ...] ascending, for the account or a priced instrument."""
+    if instrument == "ACCOUNT":
+        import ib_report
+        load_env()
+        acct = os.environ.get("IB_BOOK_ACCOUNT")
+        return [(d.isoformat(), float(v)) for d, v in
+                ib_report._close_series(acct, _dt.date.today())] if acct else []
+    row = db.execute("SELECT id FROM instruments WHERE ticker=? OR name=?",
+                     (instrument, instrument)).fetchone()
     if not row:
         return []
-    iid, ac = row
-    if ac == "account":
-        rows = db.execute(
-            "SELECT period, value FROM metrics WHERE company_id=? AND metric='netliquidation' "
-            "AND value IS NOT NULL ORDER BY period", (iid,)).fetchall()
-    else:
-        rows = db.execute(
-            "SELECT date, close FROM prices WHERE instrument_id=? AND close IS NOT NULL "
-            "ORDER BY date", (iid,)).fetchall()
+    rows = db.execute(
+        "SELECT date, close FROM prices WHERE instrument_id=? AND close IS NOT NULL "
+        "ORDER BY date", (row[0],)).fetchall()
     return [(r[0], float(r[1])) for r in rows]
 
 
@@ -133,7 +134,7 @@ def _nice_ticks(lo, hi, n=5):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--account", default="PORTFOLIO", help="account (NAV) or any instrument")
+    ap.add_argument("--account", default="ACCOUNT", help="ACCOUNT (NAV) or any instrument")
     ap.add_argument("--benchmark", default="SPY", help="benchmark index (SPY/QQQ/...)")
     ap.add_argument("--out", default="nav_vs_index.svg")
     args = ap.parse_args()
@@ -143,8 +144,8 @@ def main():
     b = load_series(db, args.benchmark)
     if len(a) < 2:
         print(f"! '{args.account}' has {len(a)} point(s) — need >=2 for a NAV curve.")
-        print("  (The account records one netliquidation point per daily run; the curve")
-        print("   builds up once the account scraper runs on a schedule.)")
+        print("  (ib_listener.py stores one NAV point per trading day; the curve builds up")
+        print("   as it runs.)")
         return
     if len(b) < 2:
         print(f"! benchmark '{args.benchmark}' has no price history."); return

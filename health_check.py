@@ -18,7 +18,7 @@ Config (put in .env; .env is git-ignored):
   FINNHUB_API_KEY=...
   SMTP_USER=you@gmail.com            # gmail address that sends the alert
   SMTP_PASSWORD=xxxx xxxx xxxx xxxx  # gmail APP PASSWORD (not your login pw)
-  ALERT_EMAIL_TO=alerts@example.com
+  ALERT_EMAIL_TO=you@example.com     # where alerts go (required to send)
   # optional: SMTP_HOST (default smtp.gmail.com), SMTP_PORT (default 465),
   #           ALERT_EMAIL_FROM (default = SMTP_USER)
 
@@ -39,33 +39,20 @@ from datetime import datetime, timezone, date
 from email.message import EmailMessage
 
 import store
+from common import load_env
 
-
-def _load_dotenv(path=".env"):
-    if not os.path.exists(path):
-        return
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, _, v = line.partition("=")
-            os.environ.setdefault(k.strip(), v.strip().strip("'\""))
-
-
-_load_dotenv()
+load_env()
 
 # Max age (days) before data is considered stale / extraction "not working".
 FRESH_LIMIT = {"prices": 2, "fundamentals": 16, "filings": 10, "news": 3}
 
-# Account NAV is recorded once per day by run_daily.sh (scrape_ibkr_account.py
-# --account), which needs IB Gateway. A single missed day is normal - the gateway is
+# Account NAV is recorded at every open/close by ib_listener.py (ib_account_snapshots),
+# which needs IB Gateway. A single missed day is normal - the gateway is
 # flaky and IBKR *connectivity* failures never alert. But a MULTI-DAY gap is not
 # flakiness, it is a broken pipeline, and it silently destroys the NAV-vs-index
 # history that nav_chart.py and any drawdown/Sharpe work depend on. This threshold
 # is what separates the two.
 NAV_STALE_DAYS = 7
-DEFAULT_ALERT_TO = "alerts@example.com"
 
 
 def _age_days(iso_ts):
@@ -152,16 +139,14 @@ def check_nav_freshness(db):
     """Age of the newest account-NAV point, against NAV_STALE_DAYS.
 
     Deliberately separate from freshness(): those sources are keyed on `fetched_at`,
-    whereas NAV points are keyed on the trading date they represent (`period`). Also
+    whereas NAV points are keyed on the trading date they represent. Also
     separate from check_ibkr(): a gateway that is down *right now* is tolerated, but
     a NAV series that has not advanced in a week is a real failure and DOES alert."""
-    row = db.execute(
-        """
-        SELECT MAX(m.period) FROM metrics m
-        JOIN instruments i ON i.id = m.company_id
-        WHERE i.ticker = 'PORTFOLIO' AND m.metric = 'netliquidation'
-        """
-    ).fetchone()
+    try:
+        row = db.execute("SELECT MAX(substr(snap_time,1,10)) FROM ib_account_snapshots "
+                         "WHERE net_liq IS NOT NULL").fetchone()
+    except Exception:                           # table not created yet (listener never ran)
+        row = None
     latest = row[0] if row else None
     if not latest:
         return False, "no NAV points recorded at all - has IB Gateway ever been up?"
@@ -231,16 +216,17 @@ def run_checks():
 
 
 # --------------------------------------------------------------- email
-def send_email(subject, body):
+def send_email(subject, body, html=None):
+    """Plain-text email; with `html`, the HTML is the preferred alternative part."""
     user = os.environ.get("SMTP_USER")
     pw = os.environ.get("SMTP_PASSWORD")
-    to = os.environ.get("ALERT_EMAIL_TO", DEFAULT_ALERT_TO)
+    to = os.environ.get("ALERT_EMAIL_TO")
     sender = os.environ.get("ALERT_EMAIL_FROM", user)
     host = os.environ.get("SMTP_HOST", "smtp.gmail.com")
     port = int(os.environ.get("SMTP_PORT", "465"))
 
-    if not (user and pw):
-        print("\n⚠ Cannot send email: SMTP_USER / SMTP_PASSWORD not set in .env.")
+    if not (user and pw and to):
+        print("\n⚠ Cannot send email: SMTP_USER / SMTP_PASSWORD / ALERT_EMAIL_TO not set in .env.")
         print("  Add a Gmail App Password (see header of this file) to enable alerts.")
         return False
 
@@ -249,6 +235,8 @@ def send_email(subject, body):
     msg["From"] = sender
     msg["To"] = to
     msg.set_content(body)
+    if html:
+        msg.add_alternative(html, subtype="html")
     try:
         ctx = ssl.create_default_context()
         with smtplib.SMTP_SSL(host, port, context=ctx, timeout=20) as s:

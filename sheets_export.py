@@ -34,11 +34,6 @@ PAYOFF_SPAN = 0.30
 PAYOFF_STEPS = 61
 
 
-def _net_cash(strategy, legs):
-    signs = dict(op.STRATEGY_LEGS[strategy])
-    return sum(-signs.get(r, 0) * leg["premium"] for (r, _k), leg in legs.items())
-
-
 def _money(v):
     inf = float("inf")
     return "unlimited" if v == inf else ("-unlimited" if v == -inf else round(v, 2))
@@ -60,7 +55,7 @@ def build_sheets_data(ctx):
         ["Underlying spot", round(ctx["spot"], 2)],
         ["Share cost basis", round(ctx["basis"], 2)],
         ["Contracts (x100 sh)", ctx["contracts"]],
-        ["Net premium (+credit/-debit)", round(_net_cash(ctx["strategy"], ctx["legs"]), 2)],
+        ["Net premium (+credit/-debit)", round(op.net_cash(ctx["strategy"], ctx["legs"]), 2)],
         [],
         ["P&L", "per share", "total"],
         ["Max profit", _money(a["max_profit"]),

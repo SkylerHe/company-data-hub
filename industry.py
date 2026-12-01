@@ -89,17 +89,13 @@ def _stock_members(db, industry: str) -> list[str]:
 # ----------------------------------------------------------------------------
 # Per-company metrics
 # ----------------------------------------------------------------------------
-def _latest(s: dict):
-    return s[sorted(s)[-1]] if s else None
-
-
 def company_metrics(db, name: str) -> dict:
     """The comparable line for one company: size, growth, profitability, value.
     Fundamentals come from the EDGAR series; multiples from the Yahoo snapshot.
     Any field the data can't support comes back None and is shown as '-'."""
     g = lambda m: analyze.series(db, name, m)  # noqa: E731
     rev, ni, op, eq = g("revenue"), g("net_income"), g("operating_income"), g("total_equity")
-    rev0 = _latest(rev)
+    rev0 = analyze.latest(rev)
     snap = lambda m: analyze.snapshot(db, name, m)  # noqa: E731
     return {
         "name": name,
@@ -107,9 +103,9 @@ def company_metrics(db, name: str) -> dict:
         "market_cap": snap("market_cap"),
         "revenue": rev0,
         "rev_cagr": analyze._cagr(rev),
-        "op_margin": analyze._div(_latest(op), rev0),
-        "net_margin": analyze._div(_latest(ni), rev0),
-        "roe": analyze._div(_latest(ni), _latest(eq)),
+        "op_margin": analyze._div(analyze.latest(op), rev0),
+        "net_margin": analyze._div(analyze.latest(ni), rev0),
+        "roe": analyze._div(analyze.latest(ni), analyze.latest(eq)),
         "pe": snap("pe_ratio"),
         "ps": snap("ps_ratio"),
         "ev_ebitda": snap("ev_ebitda"),

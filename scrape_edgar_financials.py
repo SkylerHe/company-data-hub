@@ -37,9 +37,10 @@ import json
 import os
 import sys
 import urllib.request
-from pathlib import Path
 
-from edgar import Company, set_identity
+from edgar import Company
+
+from common import load_env, setup_sec_identity
 
 try:
     import yfinance as yf
@@ -75,28 +76,6 @@ METRIC_MAP = {
     "shares_outstanding_basic":   ("shares_basic",         "count"),
     "shares_outstanding_diluted": ("shares_diluted",       "count"),
 }
-
-
-# ----------------------------------------------------------------------------
-# Config (same pattern as scrape_filings.py)
-# ----------------------------------------------------------------------------
-def load_env():
-    """Load KEY=VALUE lines from a local .env into os.environ."""
-    env_file = Path(__file__).parent / ".env"
-    if env_file.exists():
-        with open(env_file) as f:
-            for line in f:
-                line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    key, value = line.split("=", 1)
-                    os.environ[key] = value.strip().strip('"').strip("'")
-
-
-def setup_sec_identity():
-    """Configure the SEC User-Agent identity (required by the EDGAR API)."""
-    identity = os.getenv("SEC_IDENTITY", "CompanyDataHub research@example.com")
-    set_identity(identity)
-    return identity
 
 
 # ----------------------------------------------------------------------------

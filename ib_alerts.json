@@ -1,0 +1,13 @@
+{
+  "_comment": "Thresholds for ib_listener.py emails. Price/risk checks (near strike, ITM, big leg move, cushion) run once a day at the close and show at the top of the close summary; fills/position changes email right away (send_intraday_alerts).",
+  "near_strike_pct": 3,
+  "summary_flag_pct": 5,
+  "leg_move_usd": 5000,
+  "cushion_min_pct": 25,
+  "expiring_days": 7,
+  "top_movers": 8,
+  "closest_short_legs": 15,
+  "send_close_summary": true,
+  "send_intraday_alerts": true,
+  "send_monthly": true
+}

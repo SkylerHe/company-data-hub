@@ -61,14 +61,9 @@ run_step() {
   UPDATE_RC=$?
   echo "update.py exit code: $UPDATE_RC"
 
-  # 1b. Record account NAV (netliquidation) so the NAV-vs-index curve accumulates
-  #     one point per day. Needs IB Gateway; a down gateway just skips today's point
-  #     (non-fatal — like the price scraper, IBKR flakiness self-recovers).
-  echo "--- scrape_ibkr_account.py --account (daily NAV point) ---"
-  run_step "$STEP_TIMEOUT_SHORT" "$PY" scrape_ibkr_account.py --account
-  echo "account NAV exit code: $?"
+  # (Account NAV is recorded by ib_listener.py at every open/close, not here.)
 
-  # 2. Full status check. Emails alerts@example.com if any source is down/stale.
+  # 2. Full status check. Emails ALERT_EMAIL_TO (.env) if any source is down/stale.
   echo "--- health_check.py ---"
   run_step "$STEP_TIMEOUT_SHORT" "$PY" health_check.py
   HC_RC=$?

@@ -28,42 +28,15 @@ Requirements:
 """
 
 import argparse
-import os
 import sys
 from datetime import datetime, timezone
-from pathlib import Path
 
-from edgar import Company, set_identity
+from edgar import Company
+
+from common import load_env, setup_sec_identity
 
 import store
 from scrape_edgar_financials import EDGAR_TICKER_MAP  # shared EDGAR ticker aliases (e.g. FI→FISV)
-
-
-# ----------------------------------------------------------------------------
-# Load environment variables from .env file
-# ----------------------------------------------------------------------------
-def load_env():
-    """Load environment variables from .env file if it exists."""
-    env_file = Path(__file__).parent / ".env"
-    if env_file.exists():
-        with open(env_file) as f:
-            for line in f:
-                line = line.strip()
-                if line and not line.startswith('#') and '=' in line:
-                    key, value = line.split('=', 1)
-                    # Remove quotes if present
-                    value = value.strip().strip('"').strip("'")
-                    os.environ[key] = value
-
-
-# ----------------------------------------------------------------------------
-# Config
-# ----------------------------------------------------------------------------
-def setup_sec_identity():
-    """Configure SEC User-Agent identity (required by SEC EDGAR API)."""
-    identity = os.getenv("SEC_IDENTITY", "CompanyDataHub research@example.com")
-    set_identity(identity)
-    return identity
 
 
 # ----------------------------------------------------------------------------

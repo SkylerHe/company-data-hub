@@ -24,38 +24,19 @@ Usage:
 import argparse
 import sys
 import time
-from datetime import datetime, timezone, timedelta
-from pathlib import Path
+from datetime import datetime, timedelta
 
 try:
-    from ib_insync import IB, Stock, util
+    from ib_insync import Stock
 except ImportError:
     print("Error: ib_insync not installed")
     print("Install with: pip install ib_insync")
     sys.exit(1)
 
 import store
+from common import connect_ib
 
-# IBKR connection settings
-IBKR_HOST = "127.0.0.1"
-IBKR_PORT = 4001  # IB Gateway Paper: 4001 (Gateway Live: 4002, TWS: 7496/7497)
-CLIENT_ID = 1
-
-
-def connect_ibkr():
-    """Connect to IBKR TWS or Gateway."""
-    ib = IB()
-    try:
-        ib.connect(IBKR_HOST, IBKR_PORT, clientId=CLIENT_ID, timeout=10)
-        print(f"✓ Connected to IBKR at {IBKR_HOST}:{IBKR_PORT}")
-        return ib
-    except Exception as e:
-        print(f"✗ Failed to connect to IBKR: {e}")
-        print("\nMake sure TWS or IB Gateway is running:")
-        print("  - TWS Paper Trading: localhost:7497")
-        print("  - TWS Live Trading: localhost:7496")
-        print("  - IB Gateway: localhost:4001 (paper) or 4002 (live)")
-        sys.exit(1)
+CLIENT_ID = 1                       # each IB tool has its own clientId (see common.py)
 
 
 # IBKR uses its own symbology for a few names — notably a SPACE for share-class
@@ -299,7 +280,7 @@ def main():
     print("=" * 60)
     
     # Connect to IBKR
-    ib = connect_ibkr()
+    ib = connect_ib(CLIENT_ID)
     
     # Connect to database
     db = store.get_db(args.db)

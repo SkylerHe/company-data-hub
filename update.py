@@ -19,28 +19,15 @@ import argparse
 import subprocess
 import sys
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import sqlite3
 
 DB_PATH = "finance.db"
 
 
-def _load_dotenv(path=".env"):
-    """Load KEY=VALUE lines from a local .env into os.environ (without overriding
-    real env vars). Lets the news stage find FINNHUB_API_KEY without an explicit
-    export; .env is git-ignored so the key stays out of source control."""
-    if not os.path.exists(path):
-        return
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, _, val = line.partition("=")
-            os.environ.setdefault(key.strip(), val.strip().strip("'\""))
+from common import load_env  # noqa: E402
 
-
-_load_dotenv()
+load_env()  # FINNHUB_API_KEY for the news stage
 
 
 def get_last_update(source):

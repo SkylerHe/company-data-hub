@@ -37,12 +37,6 @@ PAYOFF_SPAN = 0.30       # chart underlying from spot·(1±span)
 PAYOFF_STEPS = 61        # rows in the payoff table
 
 
-def _net_cash(strategy, legs):
-    """Net premium: + = credit received, − = debit paid."""
-    signs = dict(op.STRATEGY_LEGS[strategy])
-    return sum(-signs.get(r, 0) * leg["premium"] for (r, _k), leg in legs.items())
-
-
 def build_position(ws, ctx):
     a = option_strategy.analyze(ctx["strategy"], ctx["spot"], ctx["basis"],
                                 ctx["kp"], ctx["cp"], ctx["kc"], ctx["cc"], ctx["contracts"])
@@ -56,7 +50,7 @@ def build_position(ws, ctx):
         ("Underlying spot", ctx["spot"], USD2),
         ("Share cost basis", ctx["basis"], USD2),
         ("Contracts (×100 sh)", ctx["contracts"], "0"),
-        ("Net premium (+credit/−debit)", _net_cash(ctx["strategy"], ctx["legs"]), USD2),
+        ("Net premium (+credit/−debit)", op.net_cash(ctx["strategy"], ctx["legs"]), USD2),
         ("", None, None),
         ("P&L (per share · and total)", None, None),
     ]

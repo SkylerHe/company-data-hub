@@ -83,6 +83,12 @@ def legs_from_db(db, company, expiry, needed):
     return legs, spot
 
 
+def net_cash(strategy, legs):
+    """Net premium: + = credit received, − = debit paid."""
+    signs = dict(STRATEGY_LEGS[strategy])
+    return sum(-signs.get(r, 0) * leg["premium"] for (r, _k), leg in legs.items())
+
+
 def position_greeks(strategy, legs, contracts):
     """Net Greeks of the WHOLE position (long shares + option legs), ×100×contracts."""
     mult = 100 * contracts

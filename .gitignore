@@ -28,3 +28,8 @@ venv/
 
 # Claude Code local settings
 .claude/settings.local.json
+reference/cfa/pages/
+
+# Account positions book, snapshots, report emails (account numbers + P/L)
+portfolio/
+ibkr_account_summary.json

@@ -35,29 +35,20 @@ import sys
 from datetime import date, datetime
 
 try:
-    from ib_insync import IB, Stock, Option
+    from ib_insync import Stock, Option
 except ImportError:
     print("Error: ib_insync not installed — pip install ib_insync")
     sys.exit(1)
 
 import store
 import volatility
+from common import connect_ib
 
-# IB Gateway connection (mirrors scrape_ibkr.py; distinct CLIENT_ID so both can run).
-IBKR_HOST = "127.0.0.1"
-IBKR_PORT = 4001          # Gateway paper: 4001 (live 4002, TWS 7496/7497)
 CLIENT_ID = 7            # scrape_ibkr.py uses 1 — keep options on its own id
 
 
 def connect_ibkr(delayed=False):
-    ib = IB()
-    try:
-        ib.connect(IBKR_HOST, IBKR_PORT, clientId=CLIENT_ID, timeout=10)
-        print(f"✓ Connected to IBKR at {IBKR_HOST}:{IBKR_PORT}")
-    except Exception as e:
-        print(f"✗ Failed to connect to IBKR: {e}")
-        print("  Make sure IB Gateway/TWS is running (Gateway paper: localhost:4001).")
-        sys.exit(1)
+    ib = connect_ib(CLIENT_ID)
     # Market-data type: 1=live, 3=delayed, 4=delayed-frozen. Delayed still carries
     # the model Greeks, just lagged — fine for learning without a live subscription.
     ib.reqMarketDataType(3 if delayed else 1)

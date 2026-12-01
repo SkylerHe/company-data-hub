@@ -70,11 +70,6 @@ G1_MIN, G1_MAX = 0.02, 0.15
 # ----------------------------------------------------------------------------
 # Data access (thin wrappers over analyze.py + store)
 # ----------------------------------------------------------------------------
-def _latest(s: dict):
-    """Most recent value of a period-keyed EDGAR series ('FY####')."""
-    return s[sorted(s)[-1]] if s else None
-
-
 def current_price(db, company: str):
     """Latest stored close for the company."""
     rows = store.get_prices(db, company, field="close")
@@ -210,10 +205,10 @@ def value_company(db, company: str, overrides: dict | None = None) -> dict:
     total_debt = analyze.snapshot(db, company, "total_debt") or 0.0
     cash      = analyze.snapshot(db, company, "cash") or 0.0
     # Current shares from Yahoo (more timely than EDGAR); fall back to filings.
-    shares    = analyze.snapshot(db, company, "shares_outstanding") or _latest(edgar_sh)
+    shares    = analyze.snapshot(db, company, "shares_outstanding") or analyze.latest(edgar_sh)
     net_debt  = total_debt - cash
 
-    fcf0      = _latest(fcf)
+    fcf0      = analyze.latest(fcf)
     fcf_avg3  = None
     if fcf:
         recent = [fcf[p] for p in sorted(fcf)[-3:]]
@@ -312,7 +307,7 @@ def _comps(db, company, revenue, net_inc, op_inc, shares, net_debt):
     if not mult or not shares:
         return {"peers": n_peers, "available": bool(mult), "values": {}}
 
-    rev0, ni0, ebit0 = _latest(revenue), _latest(net_inc), _latest(op_inc)
+    rev0, ni0, ebit0 = analyze.latest(revenue), analyze.latest(net_inc), analyze.latest(op_inc)
     values = {}
     if "pe_ratio" in mult and ni0:
         med, n = mult["pe_ratio"]

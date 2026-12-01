@@ -34,22 +34,9 @@ except ImportError:
 import store
 
 
-def _load_dotenv(path=".env"):
-    """Load KEY=VALUE lines from a local .env into os.environ (without overriding
-    values already set in the real environment). Keeps secrets out of the shell
-    history and out of git — .env is git-ignored."""
-    if not os.path.exists(path):
-        return
-    with open(path) as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, _, val = line.partition("=")
-            os.environ.setdefault(key.strip(), val.strip().strip("'\""))
+from common import load_env
 
-
-_load_dotenv()
+load_env()
 FINNHUB_API_KEY = os.environ.get("FINNHUB_API_KEY")
 FINNHUB_BASE_URL = "https://finnhub.io/api/v1"
 
