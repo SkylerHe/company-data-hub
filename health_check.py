@@ -37,6 +37,7 @@ import struct
 import sys
 from datetime import datetime, timezone
 from email.message import EmailMessage
+from email.utils import formataddr
 
 import store
 from common import load_env
@@ -180,11 +181,12 @@ def run_checks():
 
 
 # --------------------------------------------------------------- email
-def send_email(subject, body, html=None):
-    """Plain-text email; with `html`, the HTML is the preferred alternative part."""
+def send_email(subject, body, html=None, to_override=None, sender_name=None):
+    """Plain-text email; with `html`, the HTML is the preferred alternative part.
+    to_override: one recipient instead of ALERT_EMAIL_TO. sender_name: From display name."""
     user = os.environ.get("SMTP_USER")
     pw = os.environ.get("SMTP_PASSWORD")
-    to = os.environ.get("ALERT_EMAIL_TO")
+    to = to_override or os.environ.get("ALERT_EMAIL_TO")
     sender = os.environ.get("ALERT_EMAIL_FROM", user)
     host = os.environ.get("SMTP_HOST", "smtp.gmail.com")
     port = int(os.environ.get("SMTP_PORT", "465"))
@@ -196,7 +198,7 @@ def send_email(subject, body, html=None):
 
     msg = EmailMessage()
     msg["Subject"] = subject
-    msg["From"] = sender
+    msg["From"] = formataddr((sender_name, sender)) if sender_name else sender
     msg["To"] = to
     msg.set_content(body)
     if html:
