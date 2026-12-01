@@ -34,7 +34,8 @@ reference/cfa/pages/
 portfolio/
 ibkr_account_summary.json
 
-# ---- Local-only: personal study notes, journals and account tools (never on GitHub) ----
+# ---- Local-only: personal notes and journals (never on GitHub). CFA material lives in
+# ~/Desktop/CFA Prep, the IB account listener in ~/ib-listener (linked on the Desktop). ----
 CLAUDE.md
 CFA_*.md
 LEARNING_LOG.md
@@ -42,8 +43,3 @@ PHILOSOPHY.md
 investment/
 trade/*
 !trade/backtests/
-ib_listener.py
-ib_report.py
-ib_alerts.json
-ib_listener.plist
-nav_chart.py
